@@ -303,10 +303,10 @@ packages:
     dependency: transitive
     description:
       name: meta
-      sha256: "23f08335362185a5ea2ad3a4e597f1375e78bce8a040df5c600c8d3552ef2394"
+      sha256: e3641ec5d63ebf0d9b41bd43201a66e3fc79a65db5f61fc181f04cd27aab950c
       url: "https://pub.dev"
     source: hosted
-    version: "1.17.0"
+    version: "1.16.0"
   nested:
     dependency: transitive
     description:
@@ -510,26 +510,23 @@ packages:
   runanywhere:
     dependency: "direct main"
     description:
-      name: runanywhere
-      sha256: "93e6426b9e4775efa6f5d811524e42413700bf30f084de16dca33da3e2f2c669"
-      url: "https://pub.dev"
-    source: hosted
+      path: "../runanywhere-sdks-fork/sdk/runanywhere-flutter/packages/runanywhere"
+      relative: true
+    source: path
     version: "0.16.0"
   runanywhere_llamacpp:
     dependency: "direct main"
     description:
-      name: runanywhere_llamacpp
-      sha256: f1eef677d96783cc1352f5583f476e52609cf2e6f558752f3e7196e1c1574b6b
-      url: "https://pub.dev"
-    source: hosted
+      path: "../runanywhere-sdks-fork/sdk/runanywhere-flutter/packages/runanywhere_llamacpp"
+      relative: true
+    source: path
     version: "0.16.0"
   runanywhere_onnx:
     dependency: "direct main"
     description:
-      name: runanywhere_onnx
-      sha256: "76ef22150a6a3bd8fc63f12459a8f8f7b56e767232abd36e630b5a2c9729874c"
-      url: "https://pub.dev"
-    source: hosted
+      path: "../runanywhere-sdks-fork/sdk/runanywhere-flutter/packages/runanywhere_onnx"
+      relative: true
+    source: path
     version: "0.16.0"
   rxdart:
     dependency: transitive

@@ -8,6 +8,7 @@ import 'speech_to_text_view.dart';
 import 'text_to_speech_view.dart';
 import 'tool_calling_view.dart';
 import 'voice_pipeline_view.dart';
+import 'structured_output_view.dart';
 
 class HomeView extends StatelessWidget {
   const HomeView({super.key});
@@ -109,6 +110,17 @@ class HomeView extends StatelessWidget {
                       onTap: () =>
                           _navigateTo(context, const ToolCallingView()),
                     ).animate().fadeIn(delay: 500.ms).slideY(begin: 0.2),
+                    FeatureCard(
+                      title: 'JSON',
+                      subtitle: 'Structured Output',
+                      icon: Icons.code_rounded,
+                      gradientColors: const [
+                        AppColors.accentCyan,
+                        Color(0xFF0891B2),
+                      ],
+                      onTap: () =>
+                          _navigateTo(context, const StructuredOutputView()),
+                    ).animate().fadeIn(delay: 600.ms).slideY(begin: 0.2),
                   ]),
                 ),
               ),

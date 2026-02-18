@@ -3,12 +3,49 @@ import 'package:runanywhere/runanywhere.dart';
 import 'package:runanywhere_llamacpp/runanywhere_llamacpp.dart';
 import 'package:runanywhere_onnx/runanywhere_onnx.dart';
 
+class LLMModelInfo {
+  final String id;
+  final String name;
+  final String url;
+  final int memoryRequirement;
+
+  const LLMModelInfo({
+    required this.id,
+    required this.name,
+    required this.url,
+    required this.memoryRequirement,
+  });
+}
+
 /// Service for managing AI models
 class ModelService extends ChangeNotifier {
   // Model IDs - using officially supported models from RunanywhereAI/sherpa-onnx
-  static const String llmModelId = 'smollm2-360m-instruct-q8_0';
   static const String sttModelId = 'sherpa-onnx-whisper-tiny.en';
   static const String ttsModelId = 'vits-piper-en_US-lessac-medium';
+
+  // Structured Output LLM Models
+  static const List<LLMModelInfo> structuredOutputModels = [
+    LLMModelInfo(
+      id: 'smollm2-360m-instruct-q8_0',
+      name: 'SmolLM2 360M',
+      url: 'https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct-GGUF/resolve/main/smollm2-360m-instruct-q8_0.gguf',
+      memoryRequirement: 400000000,
+    ),
+    LLMModelInfo(
+      id: 'qwen2.5-1.5b-instruct-q8_0',
+      name: 'Qwen2.5 1.5B',
+      url: 'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q8_0.gguf',
+      memoryRequirement: 1500000000,
+    ),
+    LLMModelInfo(
+      id: 'qwen3-1.7b-q8_0',
+      name: 'Qwen3 1.7B',
+      url: 'https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q8_0.gguf',
+      memoryRequirement: 1800000000,
+    ),
+  ];
+
+  String _currentLLMModelId = 'smollm2-360m-instruct-q8_0';
 
   // Download state
   bool _isLLMDownloading = false;
@@ -43,17 +80,30 @@ class ModelService extends ChangeNotifier {
 
   bool get isVoiceAgentReady => RunAnywhere.isVoiceAgentReady;
 
+  String get currentLLMModelId => _currentLLMModelId;
+
+  LLMModelInfo get currentLLMModelInfo =>
+      structuredOutputModels.firstWhere((m) => m.id == _currentLLMModelId);
+
+  void setCurrentLLMModel(String modelId) {
+    if (_currentLLMModelId != modelId) {
+      _currentLLMModelId = modelId;
+      notifyListeners();
+    }
+  }
+
   /// Register default models with the SDK
   /// Using officially supported models from RunanywhereAI/sherpa-onnx for compatibility
   static void registerDefaultModels() {
-    // LLM Model - SmolLM2 360M (small, fast, good for demos)
-    LlamaCpp.addModel(
-      id: llmModelId,
-      name: 'SmolLM2 360M Instruct Q8_0',
-      url:
-          'https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct-GGUF/resolve/main/smollm2-360m-instruct-q8_0.gguf',
-      memoryRequirement: 400000000, // ~400MB
-    );
+    // Register all structured output LLM models
+    for (final model in structuredOutputModels) {
+      LlamaCpp.addModel(
+        id: model.id,
+        name: '${model.name} Instruct Q8_0',
+        url: model.url,
+        memoryRequirement: model.memoryRequirement,
+      );
+    }
 
     // STT Model - Whisper Tiny English (fast transcription)
     // Using tar.gz format from RunanywhereAI for fast native extraction
@@ -83,11 +133,12 @@ class ModelService extends ChangeNotifier {
     return model?.localPath != null;
   }
 
-  /// Download and load LLM model
+  /// Download and load LLM model (uses current selected model)
   Future<void> downloadAndLoadLLM() async {
     if (_isLLMDownloading || _isLLMLoading) return;
 
-    final isDownloaded = await isModelDownloaded(llmModelId);
+    final modelId = _currentLLMModelId;
+    final isDownloaded = await isModelDownloaded(modelId);
 
     if (!isDownloaded) {
       _isLLMDownloading = true;
@@ -95,7 +146,7 @@ class ModelService extends ChangeNotifier {
       notifyListeners();
 
       try {
-        await for (final progress in RunAnywhere.downloadModel(llmModelId)) {
+        await for (final progress in RunAnywhere.downloadModel(modelId)) {
           _llmDownloadProgress = progress.percentage;
           notifyListeners();
 
@@ -111,18 +162,32 @@ class ModelService extends ChangeNotifier {
       notifyListeners();
     }
 
+    // Unload current model if different model is loaded
+    if (RunAnywhere.isModelLoaded) {
+      final loadedModelId = RunAnywhere.currentModelId;
+      if (loadedModelId != modelId) {
+        await RunAnywhere.unloadModel();
+      }
+    }
+
     // Load the model
     _isLLMLoading = true;
     notifyListeners();
 
     try {
-      await RunAnywhere.loadModel(llmModelId);
+      await RunAnywhere.loadModel(modelId);
     } catch (e) {
       print('LLM load error: $e');
     }
 
     _isLLMLoading = false;
     notifyListeners();
+  }
+
+  /// Download and load LLM model by specific ID
+  Future<void> downloadAndLoadLLMById(String modelId) async {
+    setCurrentLLMModel(modelId);
+    await downloadAndLoadLLM();
   }
 
   /// Download and load STT model
